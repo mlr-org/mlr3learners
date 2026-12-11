@@ -224,19 +224,7 @@ LearnerRegrXgboost = R6Class(
         pv$objective = "reg:squarederror"
       }
 
-      data = task$data(cols = task$feature_names)
-      target = task$data(cols = task$target_names)
-
-      xgb_data = xgboost::xgb.DMatrix(data = xgboost_data(data), label = data.matrix(target))
-
-      weights = get_weights(task, private)
-      if (!is.null(weights)) {
-        xgboost::setinfo(xgb_data, "weight", weights)
-      }
-
-      if ("offset" %in% task$properties) {
-        xgboost::setinfo(xgb_data, "base_margin", task$offset$offset)
-      }
+      xgb_data = xgboost_dmatrix_regr(task, private)
 
       # the last element in the watchlist is used as the early stopping set
       internal_valid_task = task$internal_valid_task
@@ -244,20 +232,7 @@ LearnerRegrXgboost = R6Class(
         stopf("Learner (%s): Configure field 'validate' to enable early stopping.", self$id)
       }
       if (!is.null(internal_valid_task)) {
-        valid_data = internal_valid_task$data(cols = task$feature_names)
-        valid_target = internal_valid_task$data(cols = task$target_names)
-
-        xgb_valid_data = xgboost::xgb.DMatrix(data = xgboost_data(valid_data), label = data.matrix(valid_target))
-
-        weights = get_weights(internal_valid_task, private)
-        if (!is.null(weights)) {
-          xgboost::setinfo(xgb_valid_data, "weight", weights)
-        }
-
-        if ("offset" %in% internal_valid_task$properties) {
-          xgboost::setinfo(xgb_valid_data, "base_margin", internal_valid_task$offset$offset)
-        }
-
+        xgb_valid_data = xgboost_dmatrix_regr(internal_valid_task, private)
         pv$evals = c(pv$evals, list(test = xgb_valid_data))
       }
 
@@ -333,10 +308,7 @@ LearnerRegrXgboost = R6Class(
       # niter in model and nrounds in ps should be equal after train and continue
       nrounds = pv$nrounds - pv_train$nrounds
 
-      # Construct data
-      data = task$data(cols = task$feature_names)
-      target = task$data(cols = task$target_names)
-      xgb_data = xgboost::xgb.DMatrix(data = xgboost_data(data), label = data.matrix(target))
+      xgb_data = xgboost_dmatrix_regr(task, private)
 
       if (nrounds > 0) {
         model = xgboost::xgb.train(

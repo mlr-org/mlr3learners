@@ -98,3 +98,38 @@ xgboost_get_base_margin = function(task, phase = "train", pv) {
 xgboost_data = function(data) {
   if (any(map_lgl(data, is.factor))) data else as_numeric_matrix(data)
 }
+
+# builds the xgb.DMatrix used for training, validation, and hotstarting
+xgboost_dmatrix = function(task, label, weights = NULL, base_margin = NULL) {
+  xgb_data = xgboost::xgb.DMatrix(data = xgboost_data(task$data(cols = task$feature_names)), label = label)
+
+  if (!is.null(weights)) {
+    xgboost::setinfo(xgb_data, "weight", weights)
+  }
+
+  if (!is.null(base_margin)) {
+    xgboost::setinfo(xgb_data, "base_margin", base_margin)
+  }
+
+  xgb_data
+}
+
+xgboost_dmatrix_classif = function(task, pv, private) {
+  xgboost_dmatrix(
+    task,
+    # recode to 0:1 so that for the binary case the positive class translates to 1 (#32)
+    # note that task$truth() is guaranteed to have the factor levels in the right order
+    label = length(task$class_names) - as.integer(task$truth()),
+    weights = get_weights(task, private),
+    base_margin = xgboost_get_base_margin(task, "train", pv)
+  )
+}
+
+xgboost_dmatrix_regr = function(task, private) {
+  xgboost_dmatrix(
+    task,
+    label = data.matrix(task$data(cols = task$target_names)),
+    weights = get_weights(task, private),
+    base_margin = if ("offset" %in% task$properties) task$offset$offset
+  )
+}

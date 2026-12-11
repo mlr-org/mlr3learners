@@ -85,6 +85,26 @@ test_that("hotstart", {
   expect_equal(learner_4$state$param_vals$nrounds, 5L)
 })
 
+test_that("hotstart uses weights and offset", {
+  data = tsk("sonar")$data()
+  data$w = rep(c(100, 0.01), length.out = nrow(data))
+  data$o = seq(-2, 2, length.out = nrow(data))
+
+  for (role in c("weights_learner", "offset")) {
+    task = as_task_classif(data, target = "Class")
+    task$set_col_roles(setdiff(c("w", "o"), if (role == "offset") "o" else "w"), character())
+    task$set_col_roles(if (role == "offset") "o" else "w", role)
+
+    learner_1 = lrn("classif.xgboost", nrounds = 5L, predict_type = "prob")$train(task)
+    learner_2 = lrn("classif.xgboost", nrounds = 10L, predict_type = "prob")
+    learner_2$hotstart_stack = HotstartStack$new(learner_1)
+    learner_2$train(task)
+    learner_3 = lrn("classif.xgboost", nrounds = 10L, predict_type = "prob")$train(task)
+
+    expect_equal(learner_2$predict(task)$prob, learner_3$predict(task)$prob, info = role)
+  }
+})
+
 test_that("validation and inner tuning", {
   task = tsk("spam")
 

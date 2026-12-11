@@ -261,21 +261,7 @@ LearnerClassifXgboost = R6Class(
         pv$num_class = nlvls
       }
 
-      data = task$data(cols = task$feature_names)
-      # recode to 0:1 so that for the binary case the positive class translates to 1 (#32)
-      # note that task$truth() is guaranteed to have the factor levels in the right order
-      label = nlvls - as.integer(task$truth())
-      xgb_data = xgboost::xgb.DMatrix(data = xgboost_data(data), label = label)
-
-      weights = get_weights(task, private)
-      if (!is.null(weights)) {
-        xgboost::setinfo(xgb_data, "weight", weights)
-      }
-
-      base_margin = xgboost_get_base_margin(task, "train", pv)
-      if (!is.null(base_margin)) {
-        xgboost::setinfo(xgb_data, "base_margin", base_margin)
-      }
+      xgb_data = xgboost_dmatrix_classif(task, pv, private)
 
       # the last element in the watchlist is used as the early stopping set
       internal_valid_task = task$internal_valid_task
@@ -284,20 +270,7 @@ LearnerClassifXgboost = R6Class(
       }
 
       if (!is.null(internal_valid_task)) {
-        valid_data = internal_valid_task$data(cols = internal_valid_task$feature_names)
-        valid_label = nlvls - as.integer(internal_valid_task$truth())
-        xgb_valid_data = xgboost::xgb.DMatrix(data = xgboost_data(valid_data), label = valid_label)
-
-        weights = get_weights(internal_valid_task, private)
-        if (!is.null(weights)) {
-          xgboost::setinfo(xgb_valid_data, "weight", weights)
-        }
-
-        valid_base_margin = xgboost_get_base_margin(internal_valid_task, "train", pv)
-        if (!is.null(base_margin)) {
-          xgboost::setinfo(xgb_valid_data, "base_margin", valid_base_margin)
-        }
-
+        xgb_valid_data = xgboost_dmatrix_classif(internal_valid_task, pv, private)
         pv$evals = c(pv$evals, list(test = xgb_valid_data))
       }
 
@@ -423,11 +396,7 @@ LearnerClassifXgboost = R6Class(
       # niter in model and nrounds in ps should be equal after train and continue
       nrounds = pv$nrounds - pv_train$nrounds
 
-      # Construct data
-      nlvls = length(task$class_names)
-      data = task$data(cols = task$feature_names)
-      label = nlvls - as.integer(task$truth())
-      xgb_data = xgboost::xgb.DMatrix(data = xgboost_data(data), label = label)
+      xgb_data = xgboost_dmatrix_classif(task, pv, private)
 
       if (nrounds > 0) {
         model = xgboost::xgb.train(

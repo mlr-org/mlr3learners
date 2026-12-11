@@ -1,6 +1,9 @@
 # mlr3learners (development version)
 
 * feat: `classif.xgboost` and `regr.xgboost` now support factor features, which are passed to xgboost as categorical features.
+* fix: `classif.xgboost` and `regr.xgboost` now use the weights and the offset of the task when hotstarting.
+  Previously, the additional boosting rounds were fitted without them.
+* fix: `classif.xgboost` now sets the offset of the internal validation task based on the validation task instead of the training task.
 
 # mlr3learners 0.16.0
 
