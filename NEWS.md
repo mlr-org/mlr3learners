@@ -1,6 +1,11 @@
 # mlr3learners (development version)
 
 * feat: `classif.xgboost` and `regr.xgboost` now support factor features, which are passed to xgboost as categorical features.
+* fix: `classif.xgboost` now predicts correctly with `objective = "binary:logitraw"` and `objective = "binary:hinge"`.
+  Previously, the log odds of `"binary:logitraw"` were treated as probabilities.
+  Unsupported objectives now raise an informative error during training.
+* fix: `classif.xgboost` now works with binary measures with predict type `"response"`, e.g. `msr("classif.tpr")`, as `custom_metric`.
+  The hyperparameters of a measure used as `custom_metric` are now respected.
 
 # mlr3learners 0.16.0
 
