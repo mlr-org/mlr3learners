@@ -1,6 +1,7 @@
 # mlr3learners (development version)
 
 * feat: `classif.xgboost` and `regr.xgboost` now support factor features, which are passed to xgboost as categorical features.
+* fix: `classif.glmnet` and `classif.cv_glmnet` now predict probabilities for a single observation of a multiclass task.
 
 # mlr3learners 0.16.0
 
