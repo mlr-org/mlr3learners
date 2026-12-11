@@ -131,3 +131,12 @@ test_that("relax = TRUE works", {
   p4 = learner$predict(task, test_rows)
   expect_false(all(p2$prob[, "M"] == p4$prob[, "M"]))
 })
+
+test_that("multiclass prob prediction works with a single observation", {
+  task = tsk("iris")
+  learner = lrn("classif.glmnet", predict_type = "prob", lambda = 0.01)
+  learner$train(task)
+  prediction = learner$predict(task, row_ids = 1L)
+  expect_prediction(prediction)
+  expect_equal(prediction$prob, learner$predict(task)$prob[1L, , drop = FALSE])
+})
