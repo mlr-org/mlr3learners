@@ -66,6 +66,26 @@ test_that("hotstart", {
   expect_equal(learner_4$state$param_vals$nrounds, 5L)
 })
 
+test_that("hotstart uses weights and offset", {
+  data = tsk("mtcars")$data()
+  data$w = rep(c(100, 0.01), length.out = nrow(data))
+  data$o = seq(5, 15, length.out = nrow(data))
+
+  for (role in c("weights_learner", "offset")) {
+    task = as_task_regr(data, target = "mpg")
+    task$set_col_roles(setdiff(c("w", "o"), if (role == "offset") "o" else "w"), character())
+    task$set_col_roles(if (role == "offset") "o" else "w", role)
+
+    learner_1 = lrn("regr.xgboost", nrounds = 5L)$train(task)
+    learner_2 = lrn("regr.xgboost", nrounds = 10L)
+    learner_2$hotstart_stack = HotstartStack$new(learner_1)
+    learner_2$train(task)
+    learner_3 = lrn("regr.xgboost", nrounds = 10L)$train(task)
+
+    expect_equal(learner_2$predict(task)$response, learner_3$predict(task)$response, info = role)
+  }
+})
+
 test_that("validation and inner tuning", {
   task = tsk("mtcars")
 
