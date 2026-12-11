@@ -50,3 +50,6 @@ ranger_selected_features = function(model, feature_names) {
 
   splitvars[!is.na(splitvars)]
 }
+
+# se methods implemented in mlr3learners that rely on the statistics of the leaf nodes
+ranger_se_methods_ensemble = c("ensemble_standard_deviation", "law_of_total_variance")
