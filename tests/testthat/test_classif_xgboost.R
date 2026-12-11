@@ -28,6 +28,34 @@ test_that("xgboost with binary:logistic", {
   expect_equal(unname(p$score()), 0)
 })
 
+test_that("objectives", {
+  task = tsk("sonar")
+  newdata = xgboost_data(task$data(cols = task$feature_names))
+
+  learner = lrn("classif.xgboost", nrounds = 3L, predict_type = "prob", objective = "binary:logitraw")$train(task)
+  margin = predict(learner$model, newdata)
+  expect_true(any(margin > 0 & margin < 0.5))
+  expect_equal(learner$predict(task)$prob[, task$positive], stats::plogis(margin))
+  learner$predict_type = "response"
+  expect_equal(learner$predict(task)$response == task$positive, margin > 0)
+
+  learner = lrn("classif.xgboost", nrounds = 20L, objective = "binary:hinge")$train(task)
+  expect_prediction(learner$predict(task))
+  expect_equal(learner$predict(task)$response == task$positive, predict(learner$model, newdata) == 1)
+
+  learner = lrn("classif.xgboost", nrounds = 3L, objective = "binary:hinge", predict_type = "prob")
+  expect_error(learner$train(task), "does not work with predict_type")
+
+  learner = lrn("classif.xgboost", nrounds = 3L, objective = "reg:squarederror")
+  expect_error(learner$train(task), "not supported")
+
+  learner = lrn("classif.xgboost", nrounds = 3L, objective = function(preds, dtrain) NULL)
+  expect_error(learner$train(task), "not supported")
+
+  learner = lrn("classif.xgboost", nrounds = 3L, objective = "binary:logistic")
+  expect_error(learner$train(tsk("iris")), "3 classes")
+})
+
 test_that("factor features", {
   task = tsk("penguins")
   learner = lrn("classif.xgboost", nrounds = 5L)
@@ -275,6 +303,23 @@ test_that("custom inner validation measure", {
   expect_numeric(attributes(learner$model)$evaluation_log$test_classif.logloss, len = 10)
   expect_list(learner$internal_valid_scores, types = "numeric")
   expect_equal(names(learner$internal_valid_scores), "classif.logloss")
+
+  # binary response
+  task = tsk("sonar")
+  learner = lrn("classif.xgboost", nrounds = 10, validate = 0.2, custom_metric = msr("classif.tpr"))
+  learner$train(task)
+  expect_number(learner$internal_valid_scores$classif.tpr, lower = 0, upper = 1)
+
+  # measure hyperparameters
+  scores = map_dbl(c(1L, 10L), function(beta) {
+    learner = lrn("classif.xgboost", nrounds = 10, custom_metric = msr("classif.fbeta", beta = beta))
+    task = tsk("sonar")
+    task$internal_valid_task = seq(1, task$nrow, by = 5)
+    learner$validate = "predefined"
+    learner$train(task)
+    learner$internal_valid_scores$classif.fbeta
+  })
+  expect_true(scores[1L] != scores[2L])
 })
 
 test_that("mlr3measures are equal to internal measures", {

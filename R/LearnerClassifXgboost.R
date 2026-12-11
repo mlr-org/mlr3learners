@@ -43,6 +43,15 @@
 #' Using an [mlr3::Measure] is slower than the internal xgboost measures,
 #' but allows to use the same measure for tuning and validation.
 #'
+#' @section Objectives:
+#' The learner supports the objectives `"binary:logistic"`, `"binary:logitraw"`, `"binary:hinge"`, and `"reg:logistic"`
+#' for binary classification tasks,
+#' and `"multi:softprob"` and `"multi:softmax"` for binary and multiclass classification tasks.
+#' If no objective is set, `"binary:logistic"` is used for binary tasks and `"multi:softprob"` for multiclass tasks.
+#' The objectives `"binary:hinge"` and `"multi:softmax"` predict classes only and
+#' therefore do not work with `predict_type = "prob"`.
+#' Other objectives, including custom objective functions, are not supported and raise an error.
+#'
 #' @inheritSection mlr_learners_regr.xgboost Offset
 #'
 #' @templateVar id classif.xgboost
@@ -249,15 +258,10 @@ LearnerClassifXgboost = R6Class(
         warningf("Predicting contributions, interactions, or leaf values with $predict() is not supported. ")
       }
 
-      if (is.null(pv$objective)) {
-        pv$objective = if (nlvls == 2L) "binary:logistic" else "multi:softprob"
-      }
+      pv$objective = pv$objective %??% if (nlvls == 2L) "binary:logistic" else "multi:softprob"
+      xgboost_assert_classif_objective(pv$objective, nlvls, self$predict_type)
 
-      if (self$predict_type == "prob" && pv$objective == "multi:softmax") {
-        stopf("objective = 'multi:softmax' does not work with predict_type = 'prob'")
-      }
-
-      if (pv$objective %in% c("multi:softmax", "multi:softprob")) {
+      if (pv$objective %in% xgboost_objectives_multiclass) {
         pv$num_class = nlvls
       }
 
@@ -306,26 +310,25 @@ LearnerClassifXgboost = R6Class(
         n_classes = length(task$class_names)
         measure = pv$custom_metric
 
-        fun = if (
-          pv$objective == "binary:logistic" &&
-            measure$predict_type == "prob" &&
-            inherits(measure, "MeasureBinarySimple")
-        ) {
+        # the custom metric receives the untransformed predictions (log odds)
+        is_binary = pv$objective %in% c(xgboost_objectives_binary_prob, xgboost_objectives_binary_margin)
+
+        fun = if (is_binary && measure$predict_type == "prob" && inherits(measure, "MeasureBinarySimple")) {
           xgboost_binary_binary_prob
-        } else if (
-          pv$objective == "binary:logistic" &&
-            measure$predict_type == "prob" &&
-            inherits(measure, "MeasureClassifSimple")
-        ) {
+        } else if (is_binary && measure$predict_type == "prob" && inherits(measure, "MeasureClassifSimple")) {
           xgboost_binary_classif_prob
-        } else if (pv$objective == "binary:logistic" && measure$predict_type == "response") {
+        } else if (is_binary && measure$predict_type == "response") {
           xgboost_binary_response
         } else if (pv$objective == "multi:softprob" && measure$predict_type == "prob") {
           xgboost_multiclass_prob
-        } else if (pv$objective %in% c("multi:softmax", "multi:softprob") && measure$predict_type == "response") {
+        } else if (pv$objective %in% xgboost_objectives_multiclass && measure$predict_type == "response") {
           xgboost_multiclass_response
         } else {
-          stop("Only 'binary:logistic', 'multi:softprob' and 'multi:softmax' objectives are supported.")
+          stopf(
+            "A measure with predict type '%s' cannot be used as 'custom_metric' with objective = '%s'",
+            measure$predict_type,
+            pv$objective
+          )
         }
 
         pv$custom_metric = crate(
@@ -377,23 +380,19 @@ LearnerClassifXgboost = R6Class(
       pv$base_margin = xgboost_get_base_margin(task, "predict", pv)
 
       newdata = xgboost_data(ordered_features(task, self))
-      pred = invoke(predict, model, newdata = newdata, .args = pv)
-      if (nlvls == 2L) {
-        # binaryclass
-        if (pv$objective == "multi:softprob") {
-          prob = matrix(pred, ncol = nlvls, byrow = FALSE)
-          colnames(prob) = lvls
-        } else {
-          prob = pvec2mat(pred, lvls)
-        }
+      pred = invoke(predict, model, newdata = newdata, .args = remove_named(pv, c("objective", "use_pred_offset")))
+
+      if (pv$objective %in% xgboost_objectives_response) {
+        # class index (0, 1, ..., n_classes - 1)
+        response = factor(lvls[pred + 1L], levels = lvls)
+      } else if (pv$objective == "multi:softprob") {
+        prob = matrix(pred, ncol = nlvls)
+        colnames(prob) = lvls
+      } else if (pv$objective %in% xgboost_objectives_binary_margin) {
+        # log odds
+        prob = pvec2mat(1 / (1 + exp(-pred)), lvls)
       } else {
-        # multiclass
-        if (pv$objective == "multi:softmax") {
-          response = lvls[pred + 1L]
-        } else {
-          prob = pred
-          colnames(prob) = lvls
-        }
+        prob = pvec2mat(pred, lvls)
       }
 
       result = if (!is.null(response)) {

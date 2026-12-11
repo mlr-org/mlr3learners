@@ -71,6 +71,17 @@ Using an \link[mlr3:Measure]{mlr3::Measure} is slower than the internal xgboost 
 but allows to use the same measure for tuning and validation.
 }
 
+\section{Objectives}{
+
+The learner supports the objectives \code{"binary:logistic"}, \code{"binary:logitraw"}, \code{"binary:hinge"}, and \code{"reg:logistic"}
+for binary classification tasks,
+and \code{"multi:softprob"} and \code{"multi:softmax"} for binary and multiclass classification tasks.
+If no objective is set, \code{"binary:logistic"} is used for binary tasks and \code{"multi:softprob"} for multiclass tasks.
+The objectives \code{"binary:hinge"} and \code{"multi:softmax"} predict classes only and
+therefore do not work with \code{predict_type = "prob"}.
+Other objectives, including custom objective functions, are not supported and raise an error.
+}
+
 \section{Dictionary}{
 
 This \link[mlr3:Learner]{mlr3::Learner} can be instantiated via the \link[mlr3misc:Dictionary]{dictionary} \link[mlr3:mlr_learners]{mlr3::mlr_learners}
