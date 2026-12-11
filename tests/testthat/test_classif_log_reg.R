@@ -79,3 +79,15 @@ test_that("offset works", {
   p4 = learner$predict(task_with_offset, part$test)
   expect_equal(p3$prob, p4$prob)
 })
+
+test_that("model can be set", {
+  task = tsk("sonar")
+  learner = lrn("classif.log_reg")
+  expect_false(learner$param_set$values$model)
+  suppressWarnings(learner$train(task))
+  expect_null(learner$model$model)
+
+  learner = lrn("classif.log_reg", model = TRUE)
+  suppressWarnings(learner$train(task))
+  expect_data_frame(learner$model$model)
+})

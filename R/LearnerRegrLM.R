@@ -100,15 +100,22 @@ LearnerRegrLM = R6Class(
       prediction = invoke(predict, object = self$model, newdata = newdata, se.fit = se_fit, .args = pv)
       raw = prediction
 
+      response = if (se_fit) prediction$fit else prediction
+
+      # with `interval`, the fit is a matrix with the columns fit, lwr, and upr
+      if (is.matrix(response)) {
+        response = response[, "fit"]
+      }
+
       # need to remove NAs for this crazy replication that using offset in lm does
-      if ("offset" %in% task$properties) {
-        prediction = prediction[!is.na(prediction)]
+      if (!se_fit && "offset" %in% task$properties) {
+        response = response[!is.na(response)]
       }
 
       result = if (se_fit) {
-        list(response = unname(prediction$fit), se = unname(prediction$se.fit))
+        list(response = unname(response), se = unname(prediction$se.fit))
       } else {
-        list(response = unname(prediction))
+        list(response = unname(response))
       }
 
       if (self$predict_raw) {

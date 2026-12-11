@@ -50,7 +50,7 @@ LearnerClassifLogReg = R6Class(
         etastart        = p_uty(tags = "train"),
         link            = p_fct(c("logit", "probit"), init = "logit", tags = "train"),
         maxit           = p_dbl(default = 25, tags = c("train", "control")),
-        model           = p_lgl(default = TRUE, tags = "train"),
+        model           = p_lgl(init = FALSE, tags = "train"),
         mustart         = p_uty(tags = "train"),
         singular.ok     = p_lgl(default = TRUE, tags = "train"),
         start           = p_uty(default = NULL, tags = "train"),
@@ -104,7 +104,6 @@ LearnerClassifLogReg = R6Class(
         formula = form,
         data = data,
         family = stats::binomial(link = link),
-        model = FALSE,
         .args = pv,
         .opts = opts_default_contrasts
       )

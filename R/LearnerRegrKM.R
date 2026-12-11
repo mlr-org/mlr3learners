@@ -7,6 +7,8 @@
 #' Calls [DiceKriging::km()] from package \CRANpkg{DiceKriging}.
 #'
 #' * The predict type hyperparameter "type" defaults to "SK" (simple kriging).
+#' * The standard error is always computed if the predict type of the learner is `"se"`,
+#'   independent of the hyperparameter `se.compute`.
 #' * The additional hyperparameter `nugget.stability` is used to overwrite the
 #'   hyperparameter `nugget` with `nugget.stability * var(y)` before training to
 #'   improve the numerical stability. We recommend a value of `1e-8`.
@@ -118,12 +120,12 @@ LearnerRegrKM = R6Class(
         DiceKriging::predict.km,
         self$model,
         newdata = newdata,
-        type = if (is.null(pv$type)) "SK" else pv$type,
-        se.compute = self$predict_type == "se",
-        .args = remove_named(pv, "jitter"),
+        type = pv$type %??% "SK",
+        se.compute = self$predict_type == "se" || isTRUE(pv$se.compute),
+        .args = remove_named(pv, c("jitter", "type", "se.compute")),
         .opts = list(warnPartialMatchArgs = FALSE)
       )
-      result = list(response = p$mean, se = p$sd)
+      result = list(response = p$mean, se = if (self$predict_type == "se") p$sd)
       if (self$predict_raw) {
         result$raw = p
       }
