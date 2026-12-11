@@ -72,3 +72,30 @@ test_that("offset works", {
   p4 = learner$predict(task_with_offset, part$test)
   expect_equal(p3$response, p4$response)
 })
+
+test_that("interval can be set", {
+  task = tsk("mtcars")
+  learner = lrn("regr.lm")
+  learner$train(task)
+  response = learner$predict(task)$response
+
+  learner$param_set$set_values(interval = "confidence")
+  learner$predict_raw = TRUE
+  prediction = learner$predict(task)
+  expect_equal(prediction$response, response)
+  expect_matrix(prediction$data$raw, nrows = task$nrow, ncols = 3L)
+
+  learner$predict_type = "se"
+  prediction = learner$predict(task)
+  expect_equal(prediction$response, response)
+  expect_numeric(prediction$se, any.missing = FALSE)
+
+  data = task$data()
+  data$offset_col = seq_len(nrow(data)) / 10
+  task_offset = as_task_regr(data, target = "mpg")
+  task_offset$set_col_roles("offset_col", "offset")
+  learner = lrn("regr.lm")$train(task_offset)
+  response = learner$predict(task_offset)$response
+  learner$param_set$set_values(interval = "prediction")
+  expect_equal(learner$predict(task_offset)$response, response)
+})
