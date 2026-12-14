@@ -2,6 +2,11 @@
 
 * feat: `classif.xgboost` and `regr.xgboost` now support factor features, which are passed to xgboost as categorical features.
 * fix: `classif.glmnet` and `classif.cv_glmnet` now predict probabilities for a single observation of a multiclass task.
+* fix: `classif.log_reg` no longer fails when the hyperparameter `model` is set.
+  The hyperparameter is now initialized to `FALSE`, which was the hard-coded value before.
+* fix: `regr.km` no longer fails when the hyperparameters `type` or `se.compute` are set.
+* fix: `regr.lm` no longer fails when the hyperparameter `interval` is set.
+  The confidence or prediction interval is available in the raw prediction with `predict_raw = TRUE`.
 
 # mlr3learners 0.16.0
 

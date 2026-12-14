@@ -67,7 +67,7 @@ lrn("classif.log_reg")
    etastart \tab untyped \tab - \tab  \tab - \cr
    link \tab character \tab - \tab logit, probit \tab - \cr
    maxit \tab numeric \tab 25 \tab  \tab \eqn{(-\infty, \infty)}{(-Inf, Inf)} \cr
-   model \tab logical \tab TRUE \tab TRUE, FALSE \tab - \cr
+   model \tab logical \tab - \tab TRUE, FALSE \tab - \cr
    mustart \tab untyped \tab - \tab  \tab - \cr
    singular.ok \tab logical \tab TRUE \tab TRUE, FALSE \tab - \cr
    start \tab untyped \tab NULL \tab  \tab - \cr
