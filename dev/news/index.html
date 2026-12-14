@@ -51,6 +51,7 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="mlr3learners-development-version">mlr3learners (development version)<a class="anchor" aria-label="anchor" href="#mlr3learners-development-version"></a></h2>
 <ul><li>feat: <code>classif.xgboost</code> and <code>regr.xgboost</code> now support factor features, which are passed to xgboost as categorical features.</li>
+<li>fix: <code>regr.ranger</code> with <code>se.method</code> set to <code>"ensemble_standard_deviation"</code> or <code>"law_of_total_variance"</code> now works with integer targets and when hotstarting. Predicting with one of these methods on a learner that was trained with a different <code>se.method</code> now raises an informative error.</li>
 <li>fix: <code>classif.glmnet</code> and <code>classif.cv_glmnet</code> now predict probabilities for a single observation of a multiclass task.</li>
 <li>fix: <code>classif.log_reg</code> no longer fails when the hyperparameter <code>model</code> is set. The hyperparameter is now initialized to <code>FALSE</code>, which was the hard-coded value before.</li>
 <li>fix: <code>regr.km</code> no longer fails when the hyperparameters <code>type</code> or <code>se.compute</code> are set.</li>
