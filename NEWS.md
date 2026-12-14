@@ -1,6 +1,8 @@
 # mlr3learners (development version)
 
 * feat: `classif.xgboost` and `regr.xgboost` now support factor features, which are passed to xgboost as categorical features.
+* fix: `regr.ranger` with `se.method` set to `"ensemble_standard_deviation"` or `"law_of_total_variance"` now works with integer targets and when hotstarting.
+  Predicting with one of these methods on a learner that was trained with a different `se.method` now raises an informative error.
 * fix: `classif.glmnet` and `classif.cv_glmnet` now predict probabilities for a single observation of a multiclass task.
 * fix: `classif.log_reg` no longer fails when the hyperparameter `model` is set.
   The hyperparameter is now initialized to `FALSE`, which was the hard-coded value before.

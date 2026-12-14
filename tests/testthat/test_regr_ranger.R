@@ -124,6 +124,29 @@ test_that("se.method works", {
 
 # ensemble standard deviation -------------------------------------------------------------
 
+test_that("ensemble se methods work with integer target, hotstart, and changed se.method", {
+  data = tsk("mtcars")$data()
+  data$mpg = as.integer(round(data$mpg))
+  task = as_task_regr(data, target = "mpg")
+
+  for (se_method in c("ensemble_standard_deviation", "law_of_total_variance")) {
+    learner = lrn("regr.ranger", se.method = se_method, predict_type = "se", num.trees = 20L)
+    learner$train(task)
+    expect_numeric(learner$predict(task)$se, any.missing = FALSE)
+
+    learner_2 = lrn("regr.ranger", se.method = se_method, predict_type = "se", num.trees = 10L)
+    learner_2$hotstart_stack = HotstartStack$new(learner)
+    learner_2$train(task)
+    expect_equal(learner_2$model$model$num.trees, 10L)
+    expect_numeric(learner_2$predict(task)$se, any.missing = FALSE)
+
+    learner = lrn("regr.ranger", predict_type = "se", num.trees = 20L)
+    learner$train(task)
+    learner$param_set$set_values(se.method = se_method)
+    expect_error(learner$predict(task), "before training")
+  }
+})
+
 test_that("c_ranger_mu_sigma works with one tree", {
   # one terminal node and one observation
   term_ids = matrix(c(0L)) # terminal nodes are zero-indexed

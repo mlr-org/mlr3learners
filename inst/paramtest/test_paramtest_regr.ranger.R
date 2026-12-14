@@ -20,7 +20,8 @@ test_that("regr.ranger", {
     "quantreg", # handled by predict_type
     "alpha", # survival only
     "minprop", # survival only
-    "sigma2.threshold" # added by mlr3
+    "sigma2.threshold", # added by mlr3
+    "se.method" # predict parameter, the ensemble methods compute leaf node statistics during training
   )
 
   ParamTest = run_paramtest(learner, fun, exclude, tag = "train")

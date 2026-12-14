@@ -17,6 +17,11 @@ The ensemble standard deviation method calculates the standard deviation of the 
 The law of total variance method calculates the mean of the variance of the leaf nodes
 plus the variance of the means of the leaf nodes.
 Formulas for the ensemble standard deviation and law of total variance method are given in Hutter et al. (2015).
+The statistics of the leaf nodes are computed during training,
+so \code{se.method} must be set to one of these methods before the learner is trained.
+With these methods, the response is the mean of the leaf node means, which are computed on all training data points.
+It can therefore differ from the response of the other methods,
+which is based on the in-bag data points of each tree and respects the weights of the task.
 
 For these 2 methods, the parameter \code{sigma2.threshold} can be used to set a threshold
 for the variance of the leaf nodes,

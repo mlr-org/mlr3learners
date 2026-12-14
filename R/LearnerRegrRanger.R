@@ -15,6 +15,11 @@
 #' The law of total variance method calculates the mean of the variance of the leaf nodes
 #' plus the variance of the means of the leaf nodes.
 #' Formulas for the ensemble standard deviation and law of total variance method are given in Hutter et al. (2015).
+#' The statistics of the leaf nodes are computed during training,
+#' so `se.method` must be set to one of these methods before the learner is trained.
+#' With these methods, the response is the mean of the leaf node means, which are computed on all training data points.
+#' It can therefore differ from the response of the other methods,
+#' which is based on the in-bag data points of each tree and respects the weights of the task.
 #'
 #' For these 2 methods, the parameter `sigma2.threshold` can be used to set a threshold
 #' for the variance of the leaf nodes,
@@ -69,7 +74,7 @@ LearnerRegrRanger = R6Class(
         save.memory                  = p_lgl(default = FALSE, tags = "train"),
         scale.permutation.importance = p_lgl(default = FALSE, tags = "train", depends = quote(importance == "permutation")),
         local.importance             = p_lgl(default = FALSE, tags = "train", depends = quote(importance == "permutation")),
-        se.method                    = p_fct(c("jack", "infjack", "ensemble_standard_deviation", "law_of_total_variance"), default = "infjack", tags = "predict"),
+        se.method                    = p_fct(c("jack", "infjack", "ensemble_standard_deviation", "law_of_total_variance"), default = "infjack", tags = c("train", "predict")),
         sigma2.threshold             = p_dbl(default = 1e-2, tags = "train"),
         seed                         = p_int(default = NULL, special_vals = list(NULL), tags = c("train", "predict")),
         split.select.weights         = p_uty(default = NULL, tags = "train"),
@@ -148,6 +153,8 @@ LearnerRegrRanger = R6Class(
     .train = function(task) {
       pv = self$param_set$get_values(tags = "train")
       pv = convert_ratio(pv, "mtry", "mtry.ratio", length(task$feature_names))
+      # the ensemble methods need the mean and variance of the training data in the leaf nodes
+      store_mu_sigma = isTRUE(pv$se.method %in% ranger_se_methods_ensemble)
       pv$se.method = NULL
       sigma2_threshold = pv$sigma2.threshold
       pv$sigma2.threshold = NULL
@@ -165,7 +172,7 @@ LearnerRegrRanger = R6Class(
       data = task$data()
       model = invoke(ranger::ranger, dependent.variable.name = task$target_names, data = data, .args = pv)
 
-      if (isTRUE(self$param_set$values$se.method %in% c("ensemble_standard_deviation", "law_of_total_variance"))) {
+      if (store_mu_sigma) {
         # num.threads is the only thing from the param set we want to pass here and not set manually
         prediction_nodes = invoke(
           predict,
@@ -176,7 +183,12 @@ LearnerRegrRanger = R6Class(
           num.threads = pv$num.threads
         )
         storage.mode(prediction_nodes$predictions) = "integer"
-        mu_sigma = .Call("c_ranger_mu_sigma", prediction_nodes$predictions, task$truth(), sigma2_threshold)
+        mu_sigma = .Call(
+          "c_ranger_mu_sigma",
+          prediction_nodes$predictions,
+          as.double(task$truth()),
+          sigma2_threshold
+        )
         list(model = model, mu_sigma = mu_sigma)
       } else {
         list(model = model)
@@ -187,7 +199,15 @@ LearnerRegrRanger = R6Class(
       pv = self$param_set$get_values(tags = "predict")
       newdata = ordered_features(task, self)
 
-      if (isTRUE(pv$se.method %in% c("ensemble_standard_deviation", "law_of_total_variance"))) {
+      if (isTRUE(pv$se.method %in% ranger_se_methods_ensemble)) {
+        if (is.null(self$model$mu_sigma)) {
+          stopf(
+            "Learner '%s' was not trained with se.method = '%s'. Set 'se.method' before training.",
+            self$id,
+            pv$se.method
+          )
+        }
+
         prediction_nodes = invoke(
           predict,
           self$model$model,
@@ -231,9 +251,9 @@ LearnerRegrRanger = R6Class(
     },
 
     .hotstart = function(task) {
-      model = self$model$model
-      model$num.trees = self$param_set$values$num.trees
-      list(model = model)
+      model = self$model
+      model$model$num.trees = self$param_set$values$num.trees
+      model
     },
 
     .extract_oob_error = function() {
