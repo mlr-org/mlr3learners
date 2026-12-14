@@ -69,7 +69,7 @@ or with the associated sugar function
 | etastart        | untyped   | \-      |               | \-                    |
 | link            | character | \-      | logit, probit | \-                    |
 | maxit           | numeric   | 25      |               | \\(-\infty, \infty)\\ |
-| model           | logical   | TRUE    | TRUE, FALSE   | \-                    |
+| model           | logical   | \-      | TRUE, FALSE   | \-                    |
 | mustart         | untyped   | \-      |               | \-                    |
 | singular.ok     | logical   | TRUE    | TRUE, FALSE   | \-                    |
 | start           | untyped   | NULL    |               | \-                    |
@@ -214,7 +214,7 @@ print(learner)
 #> 
 #> ── <LearnerClassifLogReg> (classif.log_reg): Logistic Regression ───────────────
 #> • Model: -
-#> • Parameters: link=logit, use_pred_offset=TRUE
+#> • Parameters: link=logit, model=FALSE, use_pred_offset=TRUE
 #> • Packages: mlr3, mlr3learners, and stats
 #> • Predict Types: [response] and prob
 #> • Feature Types: logical, integer, numeric, character, factor, and ordered
