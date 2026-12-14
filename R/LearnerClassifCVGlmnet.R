@@ -162,7 +162,7 @@ LearnerClassifCVGlmnet = R6Class(
           prob = cbind(1 - prob, prob)
           colnames(prob) = self$model$glmnet.fit$classnames
         } else {
-          prob = prob[,, 1L]
+          prob = glmnet_multiclass_prob(prob)
         }
 
         result = list(prob = prob)
