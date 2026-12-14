@@ -116,3 +116,9 @@ glmnet_set_offset = function(task, phase = "train", pv) {
 
   pv
 }
+
+# glmnet returns an (n_obs x n_classes x 1) array for multiclass probabilities
+# subsetting with `[,, 1L]` would drop the matrix structure for a single observation
+glmnet_multiclass_prob = function(prob) {
+  array(prob, dim = dim(prob)[1:2], dimnames = dimnames(prob)[1:2])
+}
