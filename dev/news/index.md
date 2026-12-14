@@ -4,6 +4,8 @@
 
 - feat: `classif.xgboost` and `regr.xgboost` now support factor
   features, which are passed to xgboost as categorical features.
+- fix: `classif.glmnet` and `classif.cv_glmnet` now predict
+  probabilities for a single observation of a multiclass task.
 - fix: `classif.log_reg` no longer fails when the hyperparameter `model`
   is set. The hyperparameter is now initialized to `FALSE`, which was
   the hard-coded value before.
