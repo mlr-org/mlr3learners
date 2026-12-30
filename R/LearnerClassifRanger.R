@@ -149,7 +149,7 @@ LearnerClassifRanger = R6Class(
     .train = function(task) {
       pv = self$param_set$get_values(tags = "train")
       pv = convert_ratio(pv, "mtry", "mtry.ratio", length(task$feature_names))
-      pv$case.weights = get_weights(task, private)
+      pv$case.weights = private$.get_weights(task)
 
       invoke(
         ranger::ranger,

@@ -44,9 +44,6 @@ importFrom(stats,
   predict,
   reformulate
 )
-importFrom(utils,
-  bibentry,
-  packageVersion
-)
+importFrom(utils,bibentry)
 useDynLib(mlr3learners,c_ranger_mu_sigma)
 useDynLib(mlr3learners,c_ranger_var)

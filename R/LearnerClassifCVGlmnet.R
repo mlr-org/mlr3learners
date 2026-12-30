@@ -132,7 +132,7 @@ LearnerClassifCVGlmnet = R6Class(
       target = swap_levels(task$truth())
       pv = self$param_set$get_values(tags = "train")
       pv$family = if (length(task$class_names) == 2L) "binomial" else "multinomial"
-      pv$weights = get_weights(task, private)
+      pv$weights = private$.get_weights(task)
 
       pv = glmnet_set_offset(task, "train", pv)
 

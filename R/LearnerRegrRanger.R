@@ -158,7 +158,7 @@ LearnerRegrRanger = R6Class(
       pv$se.method = NULL
       sigma2_threshold = pv$sigma2.threshold
       pv$sigma2.threshold = NULL
-      pv$case.weights = get_weights(task, private)
+      pv$case.weights = private$.get_weights(task)
 
       if (self$predict_type == "se") {
         #nolint next
