@@ -71,7 +71,7 @@ LearnerClassifNnet = R6Class(
   private = list(
     .train = function(task) {
       pv = self$param_set$get_values(tags = "train")
-      pv$weights = get_weights(task, private)
+      pv$weights = private$.get_weights(task)
 
       if (is.null(pv$formula)) {
         pv$formula = task$formula()

@@ -5,7 +5,6 @@
 #' @importFrom R6 R6Class
 #' @importFrom mlr3 mlr_learners LearnerClassif LearnerRegr assert_validate assert_quantiles
 #' @importFrom stats predict reformulate
-#' @importFrom utils packageVersion
 #' @importFrom methods formalArgs
 #' @useDynLib mlr3learners c_ranger_mu_sigma c_ranger_var
 #'
@@ -28,7 +27,7 @@ register_mlr3 = function() {
 # nolint next
 .onLoad = function(libname, pkgname) {
   register_namespace_callback(pkgname, "mlr3", register_mlr3)
-} # nocov end
+}
 
 # nolint next
 .onUnload = function(libpaths) {

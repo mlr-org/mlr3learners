@@ -229,7 +229,7 @@ LearnerRegrXgboost = R6Class(
 
       xgb_data = xgboost::xgb.DMatrix(data = xgboost_data(data), label = data.matrix(target))
 
-      weights = get_weights(task, private)
+      weights = private$.get_weights(task)
       if (!is.null(weights)) {
         xgboost::setinfo(xgb_data, "weight", weights)
       }
@@ -249,7 +249,7 @@ LearnerRegrXgboost = R6Class(
 
         xgb_valid_data = xgboost::xgb.DMatrix(data = xgboost_data(valid_data), label = data.matrix(valid_target))
 
-        weights = get_weights(internal_valid_task, private)
+        weights = private$.get_weights(internal_valid_task)
         if (!is.null(weights)) {
           xgboost::setinfo(xgb_valid_data, "weight", weights)
         }
